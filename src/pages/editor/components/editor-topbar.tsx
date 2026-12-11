@@ -12,6 +12,7 @@ import {
 
 import { usePack } from "@/context/pack-context";
 import { PackageDropdownSelector } from "@/components/common/package-dropdown-selector";
+import { VersionDropdownSelector } from "@/components/common/version-dropdown-selector";
 import { ActionButton } from "@/components/common/action-button";
 import { EditorTopbarProps } from "@/types";
 
@@ -111,12 +112,10 @@ export default function EditorTopbar({ onOpenSettings }: EditorTopbarProps) {
           </BreadcrumbSeparator>
           
           <BreadcrumbItem>
-            <BreadcrumbPage 
-              onClick={() => onOpenSettings("version")}
-              className="text-muted-foreground hover:text-[#FE5000] cursor-pointer font-mono text-xs bg-muted px-2 py-0.5 rounded border-2 border-border/60 hover:border-[#FE5000]/60 transition-colors"
-            >
-              {packSettings.currentVersion}
-            </BreadcrumbPage>
+            <VersionDropdownSelector
+              onCreateNewVersion={() => onOpenSettings("new-version")}
+              onManageVersions={() => onOpenSettings("version")}
+            />
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>

@@ -1,16 +1,17 @@
 import { DeleteConfirmDialog } from "@/components/common/delete-confirm-dialog";
 import { ActionButton } from "@/components/common/action-button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Check, X, FilePlus, Copy, Trash2, Settings, Package } from "lucide-react";
+import { X, Trash2, Settings, Package, Tag } from "lucide-react";
 import { useState, useEffect, useRef, ChangeEvent, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { usePack } from "@/context/pack-context";
 import { getPackData } from "@/lib/storage/package-storage";
+import { RELEASE_CHANNEL_STYLES, normalizeReleaseChannel } from "@/lib/versions";
 import { PackSettingsModalProps, FieldLabelProps } from "@/types";
 
 function FieldLabel({ children }: FieldLabelProps) {
@@ -24,25 +25,35 @@ const sanitizeSlug = (str: string): string => {
     .replace(/[^a-z0-9.-]/g, "");
 };
 
-export default function PackSettingsModal({ 
-  isOpen, 
-  onClose, 
+const sanitizeVersionTag = (str: string): string => {
+  return str
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9.+-]/g, "");
+};
+
+export interface ExtendedPackSettingsModalProps extends PackSettingsModalProps {
+  onOpenVersionsModal?: () => void;
+}
+
+export default function PackSettingsModal({
+  isOpen,
+  onClose,
   onCancel,
-  focusField, 
+  focusField,
   isCreateMode: propIsCreateMode = false,
   pack,
-}: PackSettingsModalProps) {
+  onOpenVersionsModal,
+}: ExtendedPackSettingsModalProps) {
   const { t } = useTranslation();
-  const { 
-    packSettings, 
-    packagesList, 
-    createPack, 
+  const {
+    packSettings,
+    packagesList,
+    createPack,
     deletePack,
-    updatePackSettings, 
-    createNewVersion, 
-    deleteVersion, 
-    getMinecraftVersions, 
-    getLoaders 
+    updatePackSettings,
+    getMinecraftVersions,
+    getLoaders,
   } = usePack();
   const navigate = useNavigate();
 
@@ -69,8 +80,8 @@ export default function PackSettingsModal({
   const isFirstPack = packagesList.length === 0;
   const isCreateMode = propIsCreateMode || isFirstPack;
 
-  const livePack = !isCreateMode && pack 
-    ? (packagesList.find(p => p.id === pack.id) || pack)
+  const livePack = !isCreateMode && pack
+    ? (packagesList.find((p) => p.id === pack.id) || pack)
     : packSettings;
 
   const [name, setName] = useState<string>("MODPKG");
@@ -82,19 +93,13 @@ export default function PackSettingsModal({
 
   const [showAllMcVersions, setShowAllMcVersions] = useState<boolean>(false);
   const [showAllLoaders, setShowAllLoaders] = useState<boolean>(false);
-
-  const [isCreatingVersion, setIsCreatingVersion] = useState<boolean>(false);
-  const [newVersionName, setNewVersionName] = useState<string>("");
-  const [copySourceVersion, setCopySourceVersion] = useState<string>("empty");
-
-  const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState<boolean>(false);
-  const [versionToDelete, setVersionToDelete] = useState<string | null>(null);
   const [isConfirmDeletePackOpen, setIsConfirmDeletePackOpen] = useState<boolean>(false);
 
   const mcVersionsList = getMinecraftVersions(showAllMcVersions);
   const loadersList = getLoaders(showAllLoaders);
 
-  // Sync modal form with livePack or reset defaults for Create Mode
+  const packData = !isCreateMode && livePack?.id ? getPackData(livePack.id) : null;
+
   useEffect(() => {
     if (isOpen) {
       isClosingRef.current = false;
@@ -107,7 +112,6 @@ export default function PackSettingsModal({
         setMcVersion(availableMc[0] || "26.3");
         setLoader("fabric");
         setCurrentVersion("v1.0.0");
-        setIsCreatingVersion(false);
       } else {
         setName(livePack.name);
         setId(livePack.id);
@@ -115,9 +119,6 @@ export default function PackSettingsModal({
         setMcVersion(livePack.mcVersion);
         setLoader(livePack.loader);
         setCurrentVersion(livePack.currentVersion);
-        setIsCreatingVersion(false);
-        setNewVersionName("");
-        setCopySourceVersion("empty");
       }
 
       setTimeout(() => {
@@ -148,18 +149,21 @@ export default function PackSettingsModal({
         name: name.trim(),
         mcVersion,
         loader,
-        version: currentVersion.trim() || "v1.0.0",
+        version: sanitizeVersionTag(currentVersion) || "v1.0.0",
         description: "Mi modpack personalizado creado con MODPKG",
       });
     } else {
-      updatePackSettings({
-        name: name.trim() || livePack.name,
-        id: cleanId,
-        slug: cleanId,
-        mcVersion,
-        loader,
-        currentVersion
-      }, livePack.id);
+      updatePackSettings(
+        {
+          name: name.trim() || livePack.name,
+          id: cleanId,
+          slug: cleanId,
+          mcVersion,
+          loader,
+          currentVersion,
+        },
+        livePack.id
+      );
     }
     onClose();
   };
@@ -167,46 +171,13 @@ export default function PackSettingsModal({
   const handleVersionChange = (newVer: string) => {
     setCurrentVersion(newVer);
     if (!isCreateMode && livePack.id) {
-      const packData = getPackData(livePack.id);
-      if (packData?.releases?.[newVer]) {
-        const rel = packData.releases[newVer];
+      const data = getPackData(livePack.id);
+      if (data?.releases?.[newVer]) {
+        const rel = data.releases[newVer];
         if (rel.minecraft) setMcVersion(rel.minecraft);
         if (rel.loader?.type) setLoader(rel.loader.type);
       }
     }
-  };
-
-  const handleConfirmNewVersion = () => {
-    if (newVersionName.trim()) {
-      createNewVersion(newVersionName, copySourceVersion, isCreateMode ? undefined : livePack.id);
-      setCurrentVersion(newVersionName.trim());
-    }
-    setIsCreatingVersion(false);
-    setNewVersionName("");
-    setCopySourceVersion("empty");
-  };
-
-  const handlePromptDelete = (ver: string) => {
-    setVersionToDelete(ver);
-    setIsConfirmDeleteOpen(true);
-  };
-
-  const handleConfirmDelete = () => {
-    if (versionToDelete) {
-      const deleteIdx = livePack.versions.indexOf(versionToDelete);
-      const remainingVersions = livePack.versions.filter(v => v !== versionToDelete);
-      const targetVersion = deleteIdx > 0 
-        ? livePack.versions[deleteIdx - 1] 
-        : remainingVersions[0];
-
-      deleteVersion(versionToDelete, isCreateMode ? undefined : livePack.id);
-
-      if (targetVersion) {
-        handleVersionChange(targetVersion);
-      }
-    }
-    setIsConfirmDeleteOpen(false);
-    setVersionToDelete(null);
   };
 
   const handleNameChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -226,13 +197,13 @@ export default function PackSettingsModal({
 
   return (
     <>
-      <Dialog 
-        open={isOpen} 
+      <Dialog
+        open={isOpen}
         onOpenChange={(open) => {
           if (!open) handleCloseModal();
         }}
       >
-        <DialogContent 
+        <DialogContent
           hideClose
           className="sm:max-w-xl bg-card border border-border p-0 gap-0 overflow-hidden shadow-2xl rounded-2xl"
         >
@@ -267,7 +238,7 @@ export default function PackSettingsModal({
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
                 <FieldLabel>{t("packSettings.nameLabel")}</FieldLabel>
-                <Input 
+                <Input
                   ref={nameInputRef}
                   value={name}
                   onChange={handleNameChange}
@@ -284,7 +255,7 @@ export default function PackSettingsModal({
 
               <div className="flex flex-col gap-2">
                 <FieldLabel>{t("packSettings.idLabel")}</FieldLabel>
-                <Input 
+                <Input
                   value={id}
                   onChange={handleIdChange}
                   onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
@@ -299,123 +270,73 @@ export default function PackSettingsModal({
               </div>
             </div>
 
-            {/* Version */}
+            {/* Active Version */}
             <div className="flex flex-col gap-2">
               <FieldLabel>{t("packSettings.versionLabel")}</FieldLabel>
-              {isCreatingVersion ? (
-                <div className="flex flex-col gap-3 p-4 bg-muted/60 border border-border rounded-xl">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-foreground uppercase tracking-wider">{t("packSettings.createNewVersion")}</span>
-                    <button 
-                      onClick={() => setIsCreatingVersion(false)}
-                      className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-medium text-muted-foreground">{t("packSettings.versionTagLabel")}</label>
-                    <Input 
-                      autoFocus
-                      value={newVersionName}
-                      onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                        const cleaned = e.target.value
-                          .toLowerCase()
-                          .replace(/\s+/g, "-")
-                          .replace(/[^a-z0-9.-]/g, "");
-                        setNewVersionName(cleaned);
-                      }}
-                      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                        if (e.key === "Enter" && newVersionName.trim()) {
-                          e.preventDefault();
-                          handleConfirmNewVersion();
-                        }
-                      }}
-                      placeholder={t("packSettings.versionPlaceholder")}
-                      className="bg-muted/70 border-2 border-border text-foreground h-10 rounded-xl focus-visible:border-[#FE5000]"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-medium text-muted-foreground">{t("packSettings.initialContentLabel")}</label>
-                    <Select value={copySourceVersion} onValueChange={setCopySourceVersion}>
-                      <SelectTrigger className="bg-muted/70 border-2 border-border text-foreground h-10 rounded-xl">
-                        <SelectValue placeholder={t("packSettings.selectSource")} />
-                      </SelectTrigger>
-                      <SelectContent className="bg-popover border-2 border-border text-popover-foreground rounded-xl">
-                        <SelectItem value="empty" className="focus:bg-muted focus:text-[#FE5000]">
-                          <div className="flex items-center gap-2">
-                            <FilePlus className="w-3.5 h-3.5 text-muted-foreground" />
-                            <span>{t("packSettings.emptyFreshStart")}</span>
-                          </div>
-                        </SelectItem>
-                        {livePack.versions.map((ver) => (
-                          <SelectItem key={ver} value={ver} className="focus:bg-muted focus:text-[#FE5000]">
-                            <div className="flex items-center gap-2">
-                              <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-                              <span>{t("packSettings.copyFrom", { version: ver })}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <Button 
-                    onClick={handleConfirmNewVersion}
-                    disabled={!newVersionName.trim()}
-                    className="w-full bg-[#FE5000] hover:bg-[#E04700] text-white rounded-xl h-10 font-semibold gap-2 mt-1 border-0"
-                  >
-                    <Check className="w-4 h-4 text-white" />
-                    {t("packSettings.createVersionBtn", { version: newVersionName.trim() || t("packSettings.versionFallback") })}
-                  </Button>
-                </div>
+              {isCreateMode ? (
+                <Input
+                  value={currentVersion}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setCurrentVersion(sanitizeVersionTag(e.target.value))
+                  }
+                  placeholder={t("packSettings.versionPlaceholder")}
+                  className="bg-muted/70 border-2 border-border text-foreground font-mono text-sm h-11 rounded-xl focus-visible:border-[#FE5000]"
+                />
               ) : (
                 <div className="flex items-center gap-2">
                   <Select value={currentVersion} onValueChange={handleVersionChange}>
-                    <SelectTrigger 
+                    <SelectTrigger
                       ref={versionTriggerRef}
                       className="bg-muted/70 border-2 border-border text-foreground focus:ring-0 focus:border-[#FE5000] h-11 rounded-xl flex-1"
                     >
                       <SelectValue placeholder={t("packSettings.selectVersion")} />
                     </SelectTrigger>
                     <SelectContent className="bg-popover border-2 border-border text-popover-foreground rounded-xl">
-                      {livePack.versions.map((ver) => (
-                        <SelectItem key={ver} value={ver} className="focus:bg-muted focus:text-[#FE5000]">
-                          {ver}
-                        </SelectItem>
-                      ))}
+                      {livePack.versions.map((ver) => {
+                        const rel = packData?.releases?.[ver];
+                        const channel = normalizeReleaseChannel(rel?.releaseType);
+                        const style = RELEASE_CHANNEL_STYLES[channel];
+                        return (
+                          <SelectItem key={ver} value={ver} className="focus:bg-muted focus:text-[#FE5000]">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-medium">{ver}</span>
+                              <span className={`px-1.5 py-0 rounded-full text-[10px] font-semibold border ${style.badgeClass}`}>
+                                {t(style.labelKey)}
+                              </span>
+                              {rel?.title && (
+                                <span className="text-xs text-muted-foreground truncate max-w-[160px]">
+                                  — {rel.title}
+                                </span>
+                              )}
+                            </div>
+                          </SelectItem>
+                        );
+                      })}
                     </SelectContent>
                   </Select>
-                  <ActionButton 
-                    type="button"
-                    size="lg"
-                    color="orange"
-                    tooltip={t("packSettings.createNewVersionTooltip")}
-                    onClick={() => setIsCreatingVersion(true)}
-                    icon={<Plus className="w-5 h-5" />}
-                  />
-                  {livePack.versions.length > 1 && (
-                    <ActionButton 
+                  {onOpenVersionsModal && (
+                    <ActionButton
                       type="button"
                       size="lg"
-                      color="red"
-                      tooltip={t("packSettings.deleteVersionTooltip", { version: currentVersion })}
-                      onClick={() => handlePromptDelete(currentVersion)}
-                      icon={<Trash2 className="w-5 h-5" />}
+                      color="orange"
+                      tooltip={t("packSettings.versionsHeader")}
+                      onClick={() => {
+                        onClose();
+                        onOpenVersionsModal();
+                      }}
+                      icon={<Tag className="w-5 h-5" />}
                     />
                   )}
                 </div>
               )}
             </div>
 
+            {/* Minecraft & Loader */}
             <div className="grid grid-cols-2 gap-4">
-              {/* Minecraft Version */}
               <div className="flex flex-col gap-2">
                 <FieldLabel>{t("packSettings.minecraftLabel")}</FieldLabel>
                 <Select value={mcVersion} onValueChange={setMcVersion}>
-                  <SelectTrigger 
+                  <SelectTrigger
                     ref={mcVersionTriggerRef}
                     className="bg-muted/70 border-2 border-border text-foreground focus:ring-0 focus:border-[#FE5000] h-11 rounded-xl"
                   >
@@ -430,10 +351,10 @@ export default function PackSettingsModal({
                   </SelectContent>
                 </Select>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <Checkbox 
-                    id="show-all-mc" 
-                    checked={showAllMcVersions} 
-                    onCheckedChange={(checked: boolean | "indeterminate") => setShowAllMcVersions(!!checked)} 
+                  <Checkbox
+                    id="show-all-mc"
+                    checked={showAllMcVersions}
+                    onCheckedChange={(checked: boolean | "indeterminate") => setShowAllMcVersions(!!checked)}
                     className="border-border data-[state=checked]:bg-[#FE5000] data-[state=checked]:border-[#FE5000]"
                   />
                   <label htmlFor="show-all-mc" className="text-[11px] text-muted-foreground cursor-pointer select-none">
@@ -442,11 +363,10 @@ export default function PackSettingsModal({
                 </div>
               </div>
 
-              {/* Loader */}
               <div className="flex flex-col gap-2">
                 <FieldLabel>{t("packSettings.loaderLabel")}</FieldLabel>
                 <Select value={loader} onValueChange={setLoader}>
-                  <SelectTrigger 
+                  <SelectTrigger
                     ref={loaderTriggerRef}
                     className="bg-muted/70 border-2 border-border text-foreground focus:ring-0 focus:border-[#FE5000] h-11 rounded-xl"
                   >
@@ -461,10 +381,10 @@ export default function PackSettingsModal({
                   </SelectContent>
                 </Select>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <Checkbox 
-                    id="show-all-loaders" 
-                    checked={showAllLoaders} 
-                    onCheckedChange={(checked: boolean | "indeterminate") => setShowAllLoaders(!!checked)} 
+                  <Checkbox
+                    id="show-all-loaders"
+                    checked={showAllLoaders}
+                    onCheckedChange={(checked: boolean | "indeterminate") => setShowAllLoaders(!!checked)}
                     className="border-border data-[state=checked]:bg-[#FE5000] data-[state=checked]:border-[#FE5000]"
                   />
                   <label htmlFor="show-all-loaders" className="text-[11px] text-muted-foreground cursor-pointer select-none">
@@ -490,28 +410,17 @@ export default function PackSettingsModal({
               <div />
             )}
 
-            <Button 
-              onClick={handleSave} 
+            <Button
+              onClick={handleSave}
               disabled={!name.trim()}
               className="bg-[#FE5000] text-white hover:bg-[#E04700] rounded-xl px-6 h-11 font-semibold outline outline-2 outline-transparent hover:outline-[#FE5000]/50 hover:outline-offset-2 active:scale-95 transition-all disabled:opacity-40 cursor-pointer"
             >
               {isCreateMode ? t("packSettings.createModpkgBtn") : t("packSettings.saveChangesBtn")}
             </Button>
           </DialogFooter>
-
         </DialogContent>
       </Dialog>
 
-      {/* Confirmation Dialog for Deleting Version */}
-      <DeleteConfirmDialog
-        isOpen={isConfirmDeleteOpen}
-        onClose={() => setIsConfirmDeleteOpen(false)}
-        onConfirm={handleConfirmDelete}
-        title={t("packSettings.deleteVersionModalTitle")}
-        itemName={t("packSettings.deleteVersionItem", { version: versionToDelete })}
-      />
-
-      {/* Confirmation Dialog for Deleting MODPKG */}
       <DeleteConfirmDialog
         isOpen={isConfirmDeletePackOpen}
         onClose={() => setIsConfirmDeletePackOpen(false)}

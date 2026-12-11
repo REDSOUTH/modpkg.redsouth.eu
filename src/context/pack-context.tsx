@@ -1,8 +1,10 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { PackSettings, Loader, MojangVersion, ModrinthLoaderTag, PackContextType, InstalledItem, CustomFileItem, PackReleaseData } from "@/types";
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
+import { PackSettings, Loader, MojangVersion, ModrinthLoaderTag, PackContextType, InstalledItem, CustomFileItem, PackReleaseData, CreateVersionOptions, UpdateVersionMetaOptions } from "@/types";
 import { 
   getPackagesIndex, 
   savePackagesIndex, 
+  getActivePackId,
+  saveActivePackId,
   getPackData, 
   getPackDataAsync,
   savePackData, 
@@ -87,29 +89,48 @@ export function PackProvider({ children }: { children: ReactNode }) {
   const [packagesList, setPackagesList] = useState<PackSettings[]>(() => getPackagesIndex());
   const [activePackId, setActivePackId] = useState<string | null>(() => {
     const list = getPackagesIndex();
-    return list.length > 0 ? list[0].id : null;
+    if (list.length === 0) return null;
+    const savedId = getActivePackId();
+    if (savedId && list.some(p => p.id === savedId)) {
+      return savedId;
+    }
+    return list[0].id;
   });
 
   const [packSettings, setPackSettings] = useState<PackSettings>(() => {
     const list = getPackagesIndex();
-    return list.length > 0 ? list[0] : DEFAULT_FALLBACK_PACK;
+    if (list.length === 0) return DEFAULT_FALLBACK_PACK;
+    const savedId = getActivePackId();
+    const activePack = savedId ? list.find(p => p.id === savedId) : undefined;
+    return activePack || list[0];
   });
 
   const [installedContent, setInstalledContent] = useState<InstalledItem[]>([]);
   const [customFiles, setCustomFiles] = useState<CustomFileItem[]>([]);
   const [verifiedItems, setVerifiedItemsState] = useState<string[]>([]);
 
+  const activePackIdRef = useRef(activePackId);
+  const currentVersionRef = useRef(packSettings.currentVersion || "v1.0.0");
+  activePackIdRef.current = activePackId;
+  currentVersionRef.current = packSettings.currentVersion || "v1.0.0";
+
+  // Persist activePackId whenever it changes
+  useEffect(() => {
+    saveActivePackId(activePackId);
+  }, [activePackId]);
+
   const setVerifiedItems = (items: string[] | ((prev: string[]) => string[])) => {
     setVerifiedItemsState(prev => {
       const next = typeof items === "function" ? items(prev) : items;
-      if (activePackId) {
-        const data = getPackData(activePackId);
-        const curVer = packSettings.currentVersion || "v1.0.0";
+      const targetId = activePackIdRef.current;
+      const curVer = currentVersionRef.current;
+      if (targetId) {
+        const data = getPackData(targetId);
         if (data.releases && data.releases[curVer]) {
           data.releases[curVer].verifiedItems = next;
         }
         data.verifiedItems = next;
-        savePackData(activePackId, data);
+        savePackData(targetId, data);
       }
       return next;
     });
@@ -152,11 +173,11 @@ export function PackProvider({ children }: { children: ReactNode }) {
       if (syncData.releases && syncData.releases[curVer]) {
         setInstalledContent(syncData.releases[curVer].installedContent || []);
         setCustomFiles(syncData.releases[curVer].customFiles || []);
-        setVerifiedItems(syncData.releases[curVer].verifiedItems || []);
+        setVerifiedItemsState(syncData.releases[curVer].verifiedItems || []);
       } else {
         setInstalledContent(syncData.installedContent || []);
         setCustomFiles(syncData.customFiles || []);
-        setVerifiedItems(syncData.verifiedItems || []);
+        setVerifiedItemsState(syncData.verifiedItems || []);
       }
 
       // Asynchronous hydration from IndexedDB (full persistent data without quota limit)
@@ -201,7 +222,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
         const activeRelease = data.releases[curVer];
         setInstalledContent(activeRelease.installedContent || []);
         setCustomFiles(activeRelease.customFiles || []);
-        setVerifiedItems(activeRelease.verifiedItems || []);
+        setVerifiedItemsState(activeRelease.verifiedItems || []);
       }).catch(err => {
         console.warn("Failed to load pack data from IndexedDB:", err);
       });
@@ -320,11 +341,12 @@ export function PackProvider({ children }: { children: ReactNode }) {
     };
     savePackData(newId, emptyData);
 
+    saveActivePackId(newId);
     setActivePackId(newId);
     setPackSettings(newPack);
     setInstalledContent([]);
     setCustomFiles([]);
-    setVerifiedItems([]);
+    setVerifiedItemsState([]);
     setIsCreatePackModalOpen(false);
 
     return newPack;
@@ -386,6 +408,9 @@ export function PackProvider({ children }: { children: ReactNode }) {
         const r = rawReleases[ver] || {};
         finalReleases[ver] = {
           releaseId: ver,
+          ...(r.title ? { title: r.title } : {}),
+          ...(r.releaseType ? { releaseType: r.releaseType } : {}),
+          ...(r.changelog ? { changelog: r.changelog } : {}),
           minecraft: r.minecraft || proj.mcVersion || "26.3",
           loader: {
             type: r.loader?.type || proj.loader || "fabric",
@@ -393,6 +418,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
           },
           installedContent: Array.isArray(r.installedContent) ? r.installedContent : [],
           customFiles: Array.isArray(r.customFiles) ? r.customFiles : [],
+          verifiedItems: Array.isArray(r.verifiedItems) ? r.verifiedItems : [],
           publishedAt: r.publishedAt || new Date().toISOString(),
           updatedAt: r.updatedAt || new Date().toISOString(),
         };
@@ -436,11 +462,13 @@ export function PackProvider({ children }: { children: ReactNode }) {
       savePackagesIndex(updatedList);
 
       // 3. Update React states
+      saveActivePackId(targetId);
       setPackagesList(updatedList);
       setActivePackId(targetId);
       setPackSettings(newPack);
       setInstalledContent(activeInstalledContent);
       setCustomFiles(activeCustomFiles);
+      setVerifiedItemsState(activeRelease?.verifiedItems || []);
       setIsCreatePackModalOpen(false);
 
       return newPack;
@@ -596,6 +624,9 @@ export function PackProvider({ children }: { children: ReactNode }) {
     // Single-release project (only this version)
     const singleRelease: PackReleaseData = {
       releaseId: versionId,
+      ...(metadata.versionTitle ? { title: metadata.versionTitle } : {}),
+      ...(metadata.releaseType ? { releaseType: metadata.releaseType } : {}),
+      ...(metadata.changelog ? { changelog: metadata.changelog } : {}),
       minecraft: mcVersion,
       loader: {
         type: loader,
@@ -641,11 +672,13 @@ export function PackProvider({ children }: { children: ReactNode }) {
     savePackagesIndex(updatedList);
 
     // 3. Update React states
+    saveActivePackId(targetId);
     setPackagesList(updatedList);
     setActivePackId(targetId);
     setPackSettings(newPack);
     setInstalledContent(parsedInstalledContent);
     setCustomFiles(parsedCustomFiles);
+    setVerifiedItemsState([]);
     setIsCreatePackModalOpen(false);
 
     return newPack;
@@ -702,6 +735,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
 
     const target = packagesList.find(p => p.id === packId);
     if (!target) return;
+    saveActivePackId(packId);
     setActivePackId(packId);
     setPackSettings(target);
     const data = getPackData(packId);
@@ -723,7 +757,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
     const activeRel = data.releases[curVer];
     setInstalledContent(activeRel.installedContent || []);
     setCustomFiles(activeRel.customFiles || []);
-    setVerifiedItems(activeRel.verifiedItems || []);
+    setVerifiedItemsState(activeRel.verifiedItems || []);
   };
 
   // Delete package
@@ -737,6 +771,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
     if (activePackId === packId) {
       if (updatedList.length > 0) {
         const nextPack = updatedList[0];
+        saveActivePackId(nextPack.id);
         setActivePackId(nextPack.id);
         setPackSettings(nextPack);
         const data = getPackData(nextPack.id);
@@ -758,13 +793,14 @@ export function PackProvider({ children }: { children: ReactNode }) {
         const activeRel = data.releases[curVer];
         setInstalledContent(activeRel.installedContent || []);
         setCustomFiles(activeRel.customFiles || []);
-        setVerifiedItems(activeRel.verifiedItems || []);
+        setVerifiedItemsState(activeRel.verifiedItems || []);
       } else {
+        saveActivePackId(null);
         setActivePackId(null);
         setPackSettings(DEFAULT_FALLBACK_PACK);
         setInstalledContent([]);
         setCustomFiles([]);
-        setVerifiedItems([]);
+        setVerifiedItemsState([]);
         setIsCreatePackModalOpen(true);
       }
     }
@@ -833,7 +869,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
       if (isTargetActive) {
         setInstalledContent(targetRelease.installedContent || []);
         setCustomFiles(targetRelease.customFiles || []);
-        setVerifiedItems(targetRelease.verifiedItems || []);
+        setVerifiedItemsState(targetRelease.verifiedItems || []);
       }
     } else {
       if (!packData.releases[prevVersion]) {
@@ -855,7 +891,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
         packData.releases[prevVersion].verifiedItems = [];
         packData.verifiedItems = [];
         if (isTargetActive) {
-          setVerifiedItems([]);
+          setVerifiedItemsState([]);
         }
       }
       if (newSettings.mcVersion) packData.releases[prevVersion].minecraft = newSettings.mcVersion;
@@ -906,6 +942,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
       }
 
       if (isTargetActive) {
+        saveActivePackId(finalId);
         setActivePackId(finalId);
       }
     } else {
@@ -930,17 +967,30 @@ export function PackProvider({ children }: { children: ReactNode }) {
     return updated;
   };
 
-  const createNewVersion = (versionName: string, copyFromVersion = "empty", targetPackId?: string) => {
+  const createNewVersion = (
+    versionName: string,
+    options?: CreateVersionOptions | string,
+    targetPackId?: string
+  ): boolean => {
     const trimmed = versionName.trim();
-    if (!trimmed) return;
+    if (!trimmed) return false;
+
+    const opts: CreateVersionOptions =
+      typeof options === "string" ? { copyFromVersion: options } : (options || {});
+    const copyFromVersion = opts.copyFromVersion || "empty";
 
     const targetId = targetPackId || activePackId || packSettings.id;
     const isTargetActive = targetId === activePackId;
     const targetPack = packagesList.find(p => p.id === targetId) || (isTargetActive ? packSettings : null);
-    if (!targetPack) return;
+    if (!targetPack) return false;
+
+    if (targetPack.versions.includes(trimmed)) {
+      return false;
+    }
 
     let newContent: InstalledItem[] = [];
     let newFiles: CustomFileItem[] = [];
+    let newVerified: string[] = [];
 
     const packData = getPackData(targetId);
     if (!packData.releases) packData.releases = {};
@@ -956,36 +1006,52 @@ export function PackProvider({ children }: { children: ReactNode }) {
         }),
         installedContent: installedContent,
         customFiles: customFiles,
+        verifiedItems: verifiedItems,
         updatedAt: new Date().toISOString(),
       };
     }
+
+    const sourceRelease = copyFromVersion !== "empty" ? packData.releases[copyFromVersion] : undefined;
+    const targetMcVersion = opts.mcVersion || sourceRelease?.minecraft || targetPack.mcVersion;
+    const targetLoader = opts.loader || sourceRelease?.loader?.type || targetPack.loader;
 
     // 2. Resolve content for new version based on copyFromVersion
     if (copyFromVersion && copyFromVersion !== "empty") {
       if (isTargetActive && copyFromVersion === currentVer) {
         newContent = JSON.parse(JSON.stringify(installedContent || []));
         newFiles = JSON.parse(JSON.stringify(customFiles || []));
-      } else if (packData.releases[copyFromVersion]) {
-        newContent = JSON.parse(JSON.stringify(packData.releases[copyFromVersion].installedContent || []));
-        newFiles = JSON.parse(JSON.stringify(packData.releases[copyFromVersion].customFiles || []));
+        if (targetMcVersion === targetPack.mcVersion && targetLoader === targetPack.loader) {
+          newVerified = [...verifiedItems];
+        }
+      } else if (sourceRelease) {
+        newContent = JSON.parse(JSON.stringify(sourceRelease.installedContent || []));
+        newFiles = JSON.parse(JSON.stringify(sourceRelease.customFiles || []));
+        if (targetMcVersion === sourceRelease.minecraft && targetLoader === sourceRelease.loader?.type) {
+          newVerified = [...(sourceRelease.verifiedItems || [])];
+        }
       }
     }
 
     // 3. Create and save release for new version
     packData.releases[trimmed] = {
       releaseId: trimmed,
-      minecraft: targetPack.mcVersion,
+      ...(opts.title?.trim() ? { title: opts.title.trim() } : {}),
+      releaseType: opts.releaseType || "release",
+      ...(opts.changelog?.trim() ? { changelog: opts.changelog.trim() } : {}),
+      minecraft: targetMcVersion,
       loader: {
-        type: targetPack.loader,
+        type: targetLoader,
         version: targetPack.loaderVersion || "latest",
       },
       installedContent: newContent,
       customFiles: newFiles,
+      verifiedItems: newVerified,
       publishedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     packData.installedContent = newContent;
     packData.customFiles = newFiles;
+    packData.verifiedItems = newVerified;
 
     savePackData(targetId, packData);
 
@@ -993,15 +1059,16 @@ export function PackProvider({ children }: { children: ReactNode }) {
     if (isTargetActive) {
       setInstalledContent(newContent);
       setCustomFiles(newFiles);
+      setVerifiedItemsState(newVerified);
     }
 
-    const exists = targetPack.versions.includes(trimmed);
-    const updatedVersions = exists ? targetPack.versions : [...targetPack.versions, trimmed];
-
+    const updatedVersions = [...targetPack.versions, trimmed];
     const updated: PackSettings = {
       ...targetPack,
       versions: updatedVersions,
       currentVersion: trimmed,
+      mcVersion: targetMcVersion,
+      loader: targetLoader,
     };
 
     const updatedList = packagesList.map(p => p.id === targetPack.id ? updated : p);
@@ -1011,6 +1078,89 @@ export function PackProvider({ children }: { children: ReactNode }) {
     if (isTargetActive) {
       setPackSettings(updated);
     }
+    return true;
+  };
+
+  const updateVersionMeta = (
+    versionId: string,
+    updates: UpdateVersionMetaOptions,
+    targetPackId?: string
+  ): boolean => {
+    const targetId = targetPackId || activePackId || packSettings.id;
+    const isTargetActive = targetId === activePackId;
+    const targetPack = packagesList.find(p => p.id === targetId) || (isTargetActive ? packSettings : null);
+    if (!targetPack || !targetPack.versions.includes(versionId)) return false;
+
+    const trimmedNewId = updates.newVersionId?.trim();
+    const isRenaming = Boolean(trimmedNewId && trimmedNewId !== versionId);
+    if (isRenaming && targetPack.versions.includes(trimmedNewId!)) {
+      return false;
+    }
+
+    const finalVersionId = isRenaming ? trimmedNewId! : versionId;
+    const packData = getPackData(targetId);
+    if (!packData.releases) packData.releases = {};
+
+    const isEditingCurrent = targetPack.currentVersion === versionId;
+    const existingRel: PackReleaseData = packData.releases[versionId] || {
+      releaseId: versionId,
+      minecraft: targetPack.mcVersion,
+      loader: { type: targetPack.loader, version: targetPack.loaderVersion || "latest" },
+      installedContent: isTargetActive && isEditingCurrent ? installedContent : [],
+      customFiles: isTargetActive && isEditingCurrent ? customFiles : [],
+      verifiedItems: isTargetActive && isEditingCurrent ? verifiedItems : [],
+      publishedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const nextMc = updates.mcVersion || existingRel.minecraft;
+    const nextLoader = updates.loader || existingRel.loader?.type || targetPack.loader;
+    const envChanged = nextMc !== existingRel.minecraft || nextLoader !== existingRel.loader?.type;
+
+    const updatedRel: PackReleaseData = {
+      ...existingRel,
+      releaseId: finalVersionId,
+      title: updates.title !== undefined ? (updates.title.trim() || undefined) : existingRel.title,
+      releaseType: updates.releaseType || existingRel.releaseType || "release",
+      changelog: updates.changelog !== undefined ? (updates.changelog.trim() || undefined) : existingRel.changelog,
+      minecraft: nextMc,
+      loader: {
+        type: nextLoader,
+        version: existingRel.loader?.version || targetPack.loaderVersion || "latest",
+      },
+      verifiedItems: envChanged ? [] : existingRel.verifiedItems,
+      updatedAt: new Date().toISOString(),
+    };
+
+    if (isRenaming) {
+      delete packData.releases[versionId];
+    }
+    packData.releases[finalVersionId] = updatedRel;
+    if (isEditingCurrent && envChanged) {
+      packData.verifiedItems = [];
+      if (isTargetActive) {
+        setVerifiedItemsState([]);
+      }
+    }
+    savePackData(targetId, packData);
+
+    const updatedVersions = targetPack.versions.map(v => (v === versionId ? finalVersionId : v));
+    const updated: PackSettings = {
+      ...targetPack,
+      versions: updatedVersions,
+      currentVersion: isEditingCurrent ? finalVersionId : targetPack.currentVersion,
+      mcVersion: isEditingCurrent ? nextMc : targetPack.mcVersion,
+      loader: isEditingCurrent ? nextLoader : targetPack.loader,
+    };
+
+    const updatedList = packagesList.map(p => p.id === targetPack.id ? updated : p);
+    setPackagesList(updatedList);
+    savePackagesIndex(updatedList);
+
+    if (isTargetActive) {
+      setPackSettings(updated);
+    }
+    return true;
   };
 
   const deleteVersion = (versionToDelete: string, targetPackId?: string) => {
@@ -1029,15 +1179,24 @@ export function PackProvider({ children }: { children: ReactNode }) {
       delete packData.releases[versionToDelete];
     }
 
+    let nextMcVersion = targetPack.mcVersion;
+    let nextLoader = targetPack.loader;
+
     if (targetPack.currentVersion === versionToDelete) {
       const nextRelease = packData.releases?.[nextCurrentVersion];
       const nextContent = nextRelease?.installedContent || [];
       const nextFiles = nextRelease?.customFiles || [];
+      const nextVerified = nextRelease?.verifiedItems || [];
+      nextMcVersion = nextRelease?.minecraft || targetPack.mcVersion;
+      nextLoader = nextRelease?.loader?.type || targetPack.loader;
+
       packData.installedContent = nextContent;
       packData.customFiles = nextFiles;
+      packData.verifiedItems = nextVerified;
       if (isTargetActive) {
         setInstalledContent(nextContent);
         setCustomFiles(nextFiles);
+        setVerifiedItemsState(nextVerified);
       }
     }
     savePackData(targetId, packData);
@@ -1046,6 +1205,8 @@ export function PackProvider({ children }: { children: ReactNode }) {
       ...targetPack,
       versions: filteredVersions,
       currentVersion: nextCurrentVersion,
+      mcVersion: nextMcVersion,
+      loader: nextLoader,
     };
 
     const updatedList = packagesList.map(p => p.id === targetPack.id ? updated : p);
@@ -1058,6 +1219,9 @@ export function PackProvider({ children }: { children: ReactNode }) {
   };
 
   const addContent = (item: InstalledItem) => {
+    const existingItem = installedContent.find(i => i.id === item.id);
+    const versionChanged = existingItem && existingItem.versionId !== item.versionId;
+
     setInstalledContent(prev => {
       const updated = prev.some(i => i.id === item.id)
         ? prev.map(i => i.id === item.id ? { ...i, ...item } : i)
@@ -1080,12 +1244,22 @@ export function PackProvider({ children }: { children: ReactNode }) {
           };
         } else {
           packData.releases[curVer].installedContent = updated;
+          if (versionChanged) {
+            packData.releases[curVer].verifiedItems = (packData.releases[curVer].verifiedItems || []).filter(vId => vId !== item.id);
+          }
           packData.releases[curVer].updatedAt = new Date().toISOString();
+        }
+        if (versionChanged) {
+          packData.verifiedItems = (packData.verifiedItems || []).filter(vId => vId !== item.id);
         }
         savePackData(activePackId, packData);
       }
       return updated;
     });
+
+    if (versionChanged) {
+      setVerifiedItemsState(prev => prev.filter(vId => vId !== item.id));
+    }
   };
 
   const removeContent = (id: string) => {
@@ -1134,7 +1308,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
         }
       });
 
-      setVerifiedItems(newlyVerifiedIds);
+      setVerifiedItemsState(newlyVerifiedIds);
 
       if (activePackId) {
         const data = getPackData(activePackId);
@@ -1306,6 +1480,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
         deletePack,
         updatePackSettings,
         createNewVersion,
+        updateVersionMeta,
         deleteVersion,
         getMinecraftVersions,
         getLoaders,

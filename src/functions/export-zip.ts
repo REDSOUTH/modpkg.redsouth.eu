@@ -90,8 +90,13 @@ async function resolveItemFile(
     targetVer =
       versions.find((v) => v.id === versionId) ||
       versions.find((v) => v.name === item.versionName) ||
-      (item.fileName ? versions.find((v) => v.fileName === item.fileName) : undefined) ||
-      versions[0];
+      (item.fileName ? versions.find((v) => v.fileName === item.fileName) : undefined);
+
+    if (!targetVer) {
+      throw new Error(
+        `La versión fija (${item.versionName || versionId}) de ${item.name} no es compatible con Minecraft ${mcVersion || "Any"} (${loader})`
+      );
+    }
   }
 
   if (!targetVer) {
@@ -161,18 +166,6 @@ export async function exportModpkgZip(
 
   // 1. Process and download installed content
   for (const item of installedContent || []) {
-    // Si ya se verificó previamente y este elemento no estaba verificado, saltar
-    if (options.verifiedItemIds && options.verifiedItemIds.length > 0 && !options.verifiedItemIds.includes(item.id)) {
-      failedItems.push({
-        id: item.id,
-        name: item.name,
-        provider: item.provider,
-        reason: `No verificado / incompatible con Minecraft ${packSettings.mcVersion} (${packSettings.loader})`,
-        url: item.downloadUrl,
-      });
-      continue;
-    }
-
     updateProgress(`Descargando ${item.name}...`);
     try {
       const resolved = await resolveItemFile(item, packSettings.mcVersion, packSettings.loader);

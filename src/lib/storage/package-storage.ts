@@ -2,8 +2,30 @@ import { PackSettings, InstalledItem, CustomContentItem, CustomFileItem, PackRel
 import { savePackDataIdb, deletePackDataIdb, getPackDataIdb } from "./indexeddb-storage";
 
 export const PACKAGES_INDEX_KEY = "modpkg_packages_index";
+export const ACTIVE_PACK_ID_KEY = "modpkg_active_pack_id";
 export const GLOBAL_CUSTOM_CONTENT_KEY = "modpkg_custom_content_global";
 export const GLOBAL_CUSTOM_FILES_KEY = "modpkg_custom_files_global";
+
+export function getActivePackId(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_PACK_ID_KEY);
+  } catch (e) {
+    console.error("Failed to load active pack id", e);
+    return null;
+  }
+}
+
+export function saveActivePackId(packId: string | null): void {
+  try {
+    if (packId) {
+      localStorage.setItem(ACTIVE_PACK_ID_KEY, packId);
+    } else {
+      localStorage.removeItem(ACTIVE_PACK_ID_KEY);
+    }
+  } catch (e) {
+    console.error("Failed to save active pack id", e);
+  }
+}
 
 export interface PackExclusiveData {
   id: string;

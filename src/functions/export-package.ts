@@ -79,13 +79,20 @@ export function generateModpkgExport(
     };
   });
 
+  const packData = packSettings?.id ? getPackData(packSettings.id) : undefined;
+  const currentVersion = packSettings.currentVersion || "v1.0.0";
+  const currentRelease = packData?.releases?.[currentVersion];
+
   const exportFile: ModpkgExportFile = {
     formatVersion: 1,
     generator: "MODPKG Web",
     exportedAt: new Date().toISOString(),
     metadata: {
       projectId: packSettings.id,
-      versionId: packSettings.currentVersion || "v1.0.0",
+      versionId: currentVersion,
+      ...(currentRelease?.title ? { versionTitle: currentRelease.title } : {}),
+      ...(currentRelease?.releaseType ? { releaseType: currentRelease.releaseType } : {}),
+      ...(currentRelease?.changelog ? { changelog: currentRelease.changelog } : {}),
       name: packSettings.name,
       description: packSettings.description || "",
       author: packSettings.author || "Zmito",
@@ -126,7 +133,9 @@ export function generateModpkgProjectExport(
   const currentVersion = packSettings.currentVersion || "v1.0.0";
 
   const releases: Record<string, any> = { ...(packData?.releases || {}) };
+  const existingCurrent = releases[currentVersion] || {};
   releases[currentVersion] = {
+    ...existingCurrent,
     releaseId: currentVersion,
     minecraft: packSettings.mcVersion,
     loader: {
@@ -135,7 +144,7 @@ export function generateModpkgProjectExport(
     },
     installedContent: installedContent || [],
     customFiles: customFiles || [],
-    publishedAt: releases[currentVersion]?.publishedAt || new Date().toISOString(),
+    publishedAt: existingCurrent.publishedAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
 

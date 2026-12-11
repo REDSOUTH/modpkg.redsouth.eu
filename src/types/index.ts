@@ -6,7 +6,7 @@
 // 1. Pack & Context Interfaces
 // ==========================================
 
-export type FocusField = "name" | "version" | "mcVersion" | "loader" | null;
+export type FocusField = "name" | "version" | "new-version" | "mcVersion" | "loader" | null;
 
 export interface PackSettings {
   id: string;
@@ -26,8 +26,13 @@ export interface PackSettings {
   tags?: string[];
 }
 
+export type ReleaseChannel = "release" | "beta" | "alpha";
+
 export interface PackReleaseData {
   releaseId: string;
+  title?: string;
+  releaseType?: ReleaseChannel;
+  changelog?: string;
   minecraft: string;
   loader: {
     type: string;
@@ -43,6 +48,9 @@ export interface PackReleaseData {
 export interface ModpkgExportMetadata {
   projectId: string;
   versionId: string;
+  versionTitle?: string;
+  releaseType?: ReleaseChannel;
+  changelog?: string;
   name: string;
   description: string;
   author: string;
@@ -207,6 +215,24 @@ export interface ModrinthLoaderTag {
   supported_project_types?: string[];
 }
 
+export interface CreateVersionOptions {
+  copyFromVersion?: string;
+  mcVersion?: string;
+  loader?: string;
+  releaseType?: ReleaseChannel;
+  title?: string;
+  changelog?: string;
+}
+
+export interface UpdateVersionMetaOptions {
+  newVersionId?: string;
+  title?: string;
+  releaseType?: ReleaseChannel;
+  changelog?: string;
+  mcVersion?: string;
+  loader?: string;
+}
+
 export interface PackContextType {
   packSettings: PackSettings;
   packagesList: PackSettings[];
@@ -216,7 +242,8 @@ export interface PackContextType {
   switchPack: (packId: string) => void;
   deletePack: (packId: string) => void;
   updatePackSettings: (newSettings: Partial<PackSettings>, targetPackId?: string) => void;
-  createNewVersion: (versionName: string, copyFromVersion?: string, targetPackId?: string) => void;
+  createNewVersion: (versionName: string, options?: CreateVersionOptions | string, targetPackId?: string) => boolean;
+  updateVersionMeta: (versionId: string, updates: UpdateVersionMetaOptions, targetPackId?: string) => boolean;
   deleteVersion: (versionToDelete: string, targetPackId?: string) => void;
   getMinecraftVersions: (showAll?: boolean) => string[];
   getLoaders: (showAll?: boolean) => Loader[];

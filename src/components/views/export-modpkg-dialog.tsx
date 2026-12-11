@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -51,6 +51,8 @@ import {
   FailedItemReport,
 } from "@/functions/export-zip";
 import notification from "@/functions/notification";
+import { getPackData } from "@/lib/storage/package-storage";
+import { RELEASE_CHANNEL_STYLES, normalizeReleaseChannel } from "@/lib/versions";
 
 export interface ExportModpkgDialogProps {
   isOpen: boolean;
@@ -59,7 +61,7 @@ export interface ExportModpkgDialogProps {
 
 export function ExportModpkgDialog({ isOpen, onClose }: ExportModpkgDialogProps) {
   const { t } = useTranslation();
-  const { packSettings, installedContent, customFiles, verifiedItems, setVerifiedItems } = usePack();
+  const { packSettings, installedContent, customFiles, verifiedItems, setVerifiedItems, updatePackSettings } = usePack();
 
   // ZIP options
   const [includeIndexInZip, setIncludeIndexInZip] = useState<string>("yes");
@@ -71,9 +73,23 @@ export function ExportModpkgDialog({ isOpen, onClose }: ExportModpkgDialogProps)
   const [failedItems, setFailedItems] = useState<FailedItemReport[]>([]);
   const [exportCompleted, setExportCompleted] = useState(false);
 
+  // Reset export state when dialog opens or active pack/version changes
+  useEffect(() => {
+    if (isOpen && !isExportingZip) {
+      setExportCompleted(false);
+      setFailedItems([]);
+      setZipProgress(null);
+    }
+  }, [isOpen, packSettings.id, packSettings.currentVersion]);
+
   const safeId = getSafePackageId(packSettings);
   const totalContentCount = installedContent.length;
   const totalCustomFilesCount = customFiles.length;
+  const packData = packSettings?.id ? getPackData(packSettings.id) : null;
+  const currentRelease = packData?.releases?.[packSettings.currentVersion];
+  const currentChannel = normalizeReleaseChannel(currentRelease?.releaseType);
+  const channelStyle = RELEASE_CHANNEL_STYLES[currentChannel];
+  const versionsList = packSettings.versions || [packSettings.currentVersion || "v1.0.0"];
 
   const handleExportIndex = () => {
     try {
@@ -115,9 +131,11 @@ export function ExportModpkgDialog({ isOpen, onClose }: ExportModpkgDialogProps)
       });
 
       // Synchronize export results back to sidebar verification
-      if (result.compatibleItemIds && result.compatibleItemIds.length > 0) {
-        setVerifiedItems(prev => Array.from(new Set([...prev, ...result.compatibleItemIds])));
-      }
+      const failedIdSet = new Set(result.failedItems.map((f) => f.id));
+      setVerifiedItems((prev) => {
+        const base = prev.filter((id) => !failedIdSet.has(id));
+        return Array.from(new Set([...base, ...(result.compatibleItemIds || [])]));
+      });
 
       setExportCompleted(true);
       if (result.failedItems.length > 0) {
@@ -144,11 +162,16 @@ export function ExportModpkgDialog({ isOpen, onClose }: ExportModpkgDialogProps)
       >
         {/* Header matching Create New MODPKG with centered large custom close button */}
         <DialogHeader className="p-5 px-6 border-b border-border flex flex-row items-center justify-between space-y-0">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <Package className="w-8 h-8 text-[#FE5000] shrink-0" />
-            <div>
-              <DialogTitle className="text-xl font-bold text-foreground">{t("exportDialog.title")}</DialogTitle>
-              <p className="text-xs text-muted-foreground mt-0.5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <DialogTitle className="text-xl font-bold text-foreground">{t("exportDialog.title")}</DialogTitle>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${channelStyle.badgeClass}`}>
+                  {t(channelStyle.labelKey)}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5 truncate">
                 {t("exportDialog.subtitle", {
                   name: packSettings.name || "Modpack",
                   version: packSettings.currentVersion || "v1.0.0",
@@ -158,14 +181,41 @@ export function ExportModpkgDialog({ isOpen, onClose }: ExportModpkgDialogProps)
               </p>
             </div>
           </div>
-          <DialogClose asChild disabled={isExportingZip}>
-            <button
-              title={t("common.close")}
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </DialogClose>
+          <div className="flex items-center gap-2 shrink-0">
+            {versionsList.length > 1 && (
+              <Select
+                disabled={isExportingZip}
+                value={packSettings.currentVersion}
+                onValueChange={(newVer) => {
+                  const rel = packData?.releases?.[newVer];
+                  updatePackSettings({
+                    currentVersion: newVer,
+                    ...(rel?.minecraft ? { mcVersion: rel.minecraft } : {}),
+                    ...(rel?.loader?.type ? { loader: rel.loader.type } : {}),
+                  });
+                }}
+              >
+                <SelectTrigger className="h-9 min-w-[110px] bg-muted/70 border border-border rounded-xl text-xs font-mono">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border border-border rounded-xl">
+                  {versionsList.map((ver) => (
+                    <SelectItem key={ver} value={ver} className="font-mono text-xs">
+                      {ver}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <DialogClose asChild disabled={isExportingZip}>
+              <button
+                title={t("common.close")}
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </DialogClose>
+          </div>
         </DialogHeader>
 
         {/* Body Content */}

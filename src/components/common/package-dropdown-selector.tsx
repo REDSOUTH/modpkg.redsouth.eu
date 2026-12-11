@@ -183,7 +183,7 @@ export function PackageDropdownSelector({
                 className="w-80 bg-popover border border-border dark:border-[#333333] text-popover-foreground rounded-2xl shadow-2xl p-2 z-[9999] overflow-hidden backdrop-blur-xl flex flex-col"
               >
                 {/* Search Bar */}
-                <div className="relative flex items-center px-1 py-1">
+                <div className="relative flex items-center">
                   <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 pointer-events-none" />
                   <input
                     type="text"
@@ -199,10 +199,10 @@ export function PackageDropdownSelector({
 
                 {/* Packages List */}
                 <ScrollArea
-                  className="max-h-60 [&>[data-radix-scroll-area-viewport]]:max-h-60 pr-1.5 custom-scrollbar"
+                  className="max-h-60 w-full [&>[data-radix-scroll-area-viewport]]:max-h-60 [&>[data-radix-scroll-area-viewport]>div]:!block custom-scrollbar"
                   onWheel={(e) => e.stopPropagation()}
                 >
-                  <div className="flex flex-col gap-0.5 p-0.5">
+                  <div className="flex flex-col gap-0.5 w-full">
                     {filteredPackages.length === 0 ? (
                       <div className="text-xs text-muted-foreground px-3 py-3 text-center">
                         {mode === "add-to-pack" ? t("packageDropdown.noCompatibleFound") : t("packageDropdown.noPackagesFound")}

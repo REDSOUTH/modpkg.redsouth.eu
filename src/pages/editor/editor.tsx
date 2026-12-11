@@ -6,6 +6,7 @@ import ModGrid from "./components/mod-grid";
 import { CustomFilesWorkspace } from "./components/custom-files-workspace";
 import EditorTopbar from "./components/editor-topbar";
 import PackSettingsModal from "./components/pack-settings-modal";
+import PackVersionsModal from "./components/pack-versions-modal";
 import { AddConfigFileDialog } from "@/components/views/add-config-file-dialog";
 import { usePack } from "@/context/pack-context";
 import { FocusField } from "@/types";
@@ -31,8 +32,15 @@ export default function EditorPage() {
   const [sortBy, setSortBy] = useState<string>("relevance");
 
   const [isSettingsCreateMode, setIsSettingsCreateMode] = useState<boolean>(false);
+  const [isVersionsOpen, setIsVersionsOpen] = useState<boolean>(false);
+  const [versionsInitialCreate, setVersionsInitialCreate] = useState<boolean>(false);
 
   const handleOpenSettings = (field: FocusField = null, isCreate = false) => {
+    if (!isCreate && (field === "version" || field === "new-version")) {
+      setVersionsInitialCreate(field === "new-version");
+      setIsVersionsOpen(true);
+      return;
+    }
     setFocusField(field);
     setIsSettingsCreateMode(isCreate);
     setIsSettingsOpen(true);
@@ -167,6 +175,19 @@ export default function EditorPage() {
             }
           }} 
           focusField={focusField}
+          onOpenVersionsModal={() => {
+            setVersionsInitialCreate(false);
+            setIsVersionsOpen(true);
+          }}
+        />
+
+        <PackVersionsModal
+          isOpen={isVersionsOpen}
+          onClose={() => {
+            setIsVersionsOpen(false);
+            setVersionsInitialCreate(false);
+          }}
+          initialCreateMode={versionsInitialCreate}
         />
 
         {/* Modal for adding a new Custom File in Editor */}
