@@ -1037,6 +1037,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
       releaseId: trimmed,
       ...(opts.title?.trim() ? { title: opts.title.trim() } : {}),
       releaseType: opts.releaseType || "release",
+      listed: opts.listed ?? true,
       ...(opts.changelog?.trim() ? { changelog: opts.changelog.trim() } : {}),
       minecraft: targetMcVersion,
       loader: {
@@ -1122,6 +1123,7 @@ export function PackProvider({ children }: { children: ReactNode }) {
       releaseId: finalVersionId,
       title: updates.title !== undefined ? (updates.title.trim() || undefined) : existingRel.title,
       releaseType: updates.releaseType || existingRel.releaseType || "release",
+      listed: updates.listed !== undefined ? updates.listed : (existingRel.listed ?? true),
       changelog: updates.changelog !== undefined ? (updates.changelog.trim() || undefined) : existingRel.changelog,
       minecraft: nextMc,
       loader: {

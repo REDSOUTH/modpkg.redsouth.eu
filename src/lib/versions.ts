@@ -63,3 +63,13 @@ export function normalizeReleaseChannel(channel?: string): ReleaseChannel {
   if (channel === "beta" || channel === "alpha") return channel;
   return "release";
 }
+
+export function formatLoaderName(loader?: string): string {
+  if (!loader) return "";
+  const lower = loader.toLowerCase().trim();
+  if (lower === "fabric") return "Fabric";
+  if (lower === "forge") return "Forge";
+  if (lower === "neoforge") return "NeoForge";
+  if (lower === "quilt") return "Quilt";
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}

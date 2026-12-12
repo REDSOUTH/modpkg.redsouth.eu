@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { motion, AnimatePresence } from "framer-motion";
 import { usePack } from "@/context/pack-context";
 import { getPackData } from "@/lib/storage/package-storage";
-import { RELEASE_CHANNEL_STYLES, normalizeReleaseChannel } from "@/lib/versions";
+import { RELEASE_CHANNEL_STYLES, normalizeReleaseChannel, formatLoaderName } from "@/lib/versions";
 
 export interface VersionDropdownSelectorProps {
   onCreateNewVersion?: () => void;
@@ -188,7 +188,7 @@ export function VersionDropdownSelector({
                               </span>
                             </div>
                             <span className="text-[10px] text-muted-foreground font-mono truncate">
-                              {relLoader} · Minecraft {relMc} · {t("packSettings.itemsCountShort", { count })}
+                              Minecraft {relMc} · {formatLoaderName(relLoader)} · {t("packSettings.itemsCountShort", { count })}
                             </span>
                           </div>
                           {isSelected && <Check className="w-3.5 h-3.5 text-[#FE5000] shrink-0" />}

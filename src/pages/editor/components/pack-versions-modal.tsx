@@ -16,12 +16,14 @@ import {
   Pencil,
   CheckCircle2,
   FileText,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useState, useEffect, ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { usePack } from "@/context/pack-context";
 import { getPackData, PackExclusiveData } from "@/lib/storage/package-storage";
-import { bumpSemver, RELEASE_CHANNEL_STYLES, normalizeReleaseChannel } from "@/lib/versions";
+import { bumpSemver, RELEASE_CHANNEL_STYLES, normalizeReleaseChannel, formatLoaderName } from "@/lib/versions";
 import { PackSettings, ReleaseChannel } from "@/types";
 
 export interface PackVersionsModalProps {
@@ -69,6 +71,7 @@ export default function PackVersionsModal({
   const [verTag, setVerTag] = useState<string>("");
   const [verTitle, setVerTitle] = useState<string>("");
   const [verChannel, setVerChannel] = useState<ReleaseChannel>("release");
+  const [verListed, setVerListed] = useState<boolean>(true);
   const [verMc, setVerMc] = useState<string>("26.3");
   const [verLoader, setVerLoader] = useState<string>("fabric");
   const [verChangelog, setVerChangelog] = useState<string>("");
@@ -99,6 +102,7 @@ export default function PackVersionsModal({
     setVerTag(bumpSemver(baseVer, "patch"));
     setVerTitle("");
     setVerChannel("release");
+    setVerListed(true);
     setVerMc(rel?.minecraft || livePack.mcVersion);
     setVerLoader(rel?.loader?.type || livePack.loader);
     setVerChangelog("");
@@ -113,6 +117,7 @@ export default function PackVersionsModal({
     setVerTag(verId);
     setVerTitle(rel?.title || "");
     setVerChannel(normalizeReleaseChannel(rel?.releaseType));
+    setVerListed(rel?.listed !== false);
     setVerMc(rel?.minecraft || livePack.mcVersion);
     setVerLoader(rel?.loader?.type || livePack.loader);
     setVerChangelog(rel?.changelog || "");
@@ -162,6 +167,7 @@ export default function PackVersionsModal({
           mcVersion: verMc,
           loader: verLoader,
           releaseType: verChannel,
+          listed: verListed,
           title: verTitle,
           changelog: verChangelog,
         },
@@ -183,6 +189,7 @@ export default function PackVersionsModal({
           newVersionId: cleanTag,
           title: verTitle,
           releaseType: verChannel,
+          listed: verListed,
           changelog: verChangelog,
           mcVersion: verMc,
           loader: verLoader,
@@ -414,6 +421,36 @@ export default function PackVersionsModal({
                   </div>
 
                   <div className="flex flex-col gap-1.5">
+                    <FieldLabel>Visibilidad de la versión</FieldLabel>
+                    <div className="grid grid-cols-2 gap-1 p-1 bg-card border-2 border-border rounded-xl h-10">
+                      <button
+                        type="button"
+                        onClick={() => setVerListed(true)}
+                        className={`rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                          verListed
+                            ? "bg-[#FE5000]/15 text-[#FE5000] border border-[#FE5000]/40"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                        }`}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Listada (Pública)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVerListed(false)}
+                        className={`rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                          !verListed
+                            ? "bg-amber-500/15 text-amber-500 border border-amber-500/40"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                        }`}
+                      >
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>No listada (Admins / Mods)</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
                     <FieldLabel>{t("packSettings.changelogLabel")}</FieldLabel>
                     <textarea
                       rows={3}
@@ -484,6 +521,12 @@ export default function PackVersionsModal({
                                 >
                                   {t(style.labelKey)}
                                 </span>
+                                {rel?.listed === false && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                                    <EyeOff className="w-3 h-3" />
+                                    No listada
+                                  </span>
+                                )}
                                 {isActive && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FE5000]/15 text-[#FE5000]">
                                     <CheckCircle2 className="w-3 h-3" />
@@ -500,7 +543,7 @@ export default function PackVersionsModal({
                               <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
                                 <span className="font-mono">Minecraft {relMc}</span>
                                 <span>•</span>
-                                <span className="capitalize">{relLoader}</span>
+                                <span>{formatLoaderName(relLoader)}</span>
                                 <span>•</span>
                                 <span>{t("packSettings.itemsCountShort", { count: itemsCount })}</span>
                                 {filesCount > 0 && (
