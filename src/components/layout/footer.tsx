@@ -33,7 +33,7 @@ export default function Footer() {
   const currentLang = i18n.language || "en";
 
   return (
-    <footer className="relative z-20 pt-8 pb-8 border-t border-border bg-background text-sm text-muted-foreground transition-colors duration-200">
+    <footer className="pt-8 pb-8 border-t border-border bg-background/50 text-sm text-muted-foreground transition-colors duration-200">
       <div className="max-w-[1920px] mx-auto w-full px-6">
         {/* Main Grid: 5 columns on large screens */}
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 lg:gap-12 mb-8">

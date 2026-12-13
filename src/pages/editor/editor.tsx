@@ -9,13 +9,12 @@ import PackSettingsModal from "./components/pack-settings-modal";
 import PackVersionsModal from "./components/pack-versions-modal";
 import { AddConfigFileDialog } from "@/components/views/add-config-file-dialog";
 import { usePack } from "@/context/pack-context";
-import { findServerLinkedToPack } from "@/lib/storage/server-storage";
 import { FocusField } from "@/types";
 
 export default function EditorPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { isCreatePackModalOpen, setIsCreatePackModalOpen, packagesList, customFiles, importPack, packSettings } = usePack();
+  const { isCreatePackModalOpen, setIsCreatePackModalOpen, packagesList, customFiles, importPack } = usePack();
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [focusField, setFocusField] = useState<FocusField>(null);
   const [contentType, setContentType] = useState<string>("mods");
@@ -35,16 +34,6 @@ export default function EditorPage() {
   const [isSettingsCreateMode, setIsSettingsCreateMode] = useState<boolean>(false);
   const [isVersionsOpen, setIsVersionsOpen] = useState<boolean>(false);
   const [versionsInitialCreate, setVersionsInitialCreate] = useState<boolean>(false);
-
-  const handleOpenServer = () => {
-    if (!packSettings?.id) return;
-    const linked = findServerLinkedToPack(packSettings.id);
-    if (linked) {
-      navigate(`/server/${encodeURIComponent(linked.slug || linked.id)}`);
-    } else {
-      navigate(`/servers?link=${encodeURIComponent(packSettings.id)}`);
-    }
-  };
 
   const handleOpenSettings = (field: FocusField = null, isCreate = false) => {
     if (!isCreate && (field === "version" || field === "new-version")) {
@@ -121,10 +110,7 @@ export default function EditorPage() {
   return (
     <>
       {/* Fixed topbar always at viewport top */}
-      <EditorTopbar
-        onOpenSettings={handleOpenSettings}
-        onOpenServer={handleOpenServer}
-      />
+      <EditorTopbar onOpenSettings={handleOpenSettings} />
 
       <div className="flex flex-col w-full max-w-[1920px] mx-auto bg-background min-h-[calc(100vh-121px)]">
         

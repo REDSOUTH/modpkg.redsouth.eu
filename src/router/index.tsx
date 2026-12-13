@@ -5,8 +5,6 @@ import EditorPage from "../pages/editor/editor";
 import CustomContentPage from "../pages/custom-content/custom-content";
 import MyResourcesPage from "../pages/my-resources/my-resources";
 import LibraryPage from "../pages/library/library";
-import ServerPage from "../pages/server/server-page";
-import ServersPage from "../pages/servers/servers-page";
 import NotFoundPage from "../pages/not-found/not-found";
 import ComingSoonPage from "../pages/coming-soon/coming-soon";
 import { AppErrorBoundary } from "../components/common/app-error-boundary";
@@ -32,14 +30,6 @@ const router = createBrowserRouter([
       {
         path: "/library",
         element: <LibraryPage />,
-      },
-      {
-        path: "/servers",
-        element: <ServersPage />,
-      },
-      {
-        path: "/server/:slug",
-        element: <ServerPage />,
       },
       {
         path: "/discover",

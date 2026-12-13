@@ -1,4 +1,4 @@
-import { Package, ChevronRight, Copy, Check, Settings, Server } from "lucide-react";
+import { Package, ChevronRight, Copy, Check, Settings } from "lucide-react";
 import { useState, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -11,23 +11,18 @@ import {
 } from "@/components/ui/breadcrumb";
 
 import { usePack } from "@/context/pack-context";
-import { findServerLinkedToPack } from "@/lib/storage/server-storage";
 import { PackageDropdownSelector } from "@/components/common/package-dropdown-selector";
 import { VersionDropdownSelector } from "@/components/common/version-dropdown-selector";
 import { ActionButton } from "@/components/common/action-button";
 import { EditorTopbarProps } from "@/types";
 
-export default function EditorTopbar({
-  onOpenSettings,
-  onOpenServer,
-}: EditorTopbarProps & { onOpenServer?: () => void }) {
+export default function EditorTopbar({ onOpenSettings }: EditorTopbarProps) {
   const { t } = useTranslation();
   const { packSettings, setIsCreatePackModalOpen, loaders } = usePack();
   const [copied, setCopied] = useState<boolean>(false);
 
   const loaderObj = loaders.find(l => l.id === packSettings.loader);
   const loaderName = loaderObj ? loaderObj.name : packSettings.loader;
-  const linkedServer = findServerLinkedToPack(packSettings?.id);
 
   const handleCopyId = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -125,23 +120,8 @@ export default function EditorTopbar({
         </BreadcrumbList>
       </Breadcrumb>
 
-      {/* Right actions: Server & Settings buttons */}
-      <div className="flex items-center gap-2">
-        {onOpenServer && (
-          <ActionButton
-            color={linkedServer ? "orange" : "zinc"}
-            icon={<Server className="w-3.5 h-3.5" />}
-            label="Server"
-            tooltip={
-              linkedServer
-                ? `Abrir ${linkedServer.name}`
-                : "Vincula un MODPKG Server a este MODPKG"
-            }
-            tooltipSide="bottom"
-            tooltipSideOffset={8}
-            onClick={onOpenServer}
-          />
-        )}
+      {/* Right actions: Settings button matching card */}
+      <div className="flex items-center">
         <ActionButton
           color="zinc"
           icon={<Settings className="w-3.5 h-3.5" />}

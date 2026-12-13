@@ -7,51 +7,6 @@
 // ==========================================
 
 export type FocusField = "name" | "version" | "new-version" | "mcVersion" | "loader" | null;
-export type ServerVisibility = "public" | "unlisted" | "private";
-
-export interface ServerNewsItem {
-  id: string;
-  title: string;
-  content: string;
-  imageUrl?: string;
-  linkedVersion?: string;
-  pinned?: boolean;
-  createdAt: string;
-  updatedAt?: string;
-}
-
-export interface ServerMaintenanceConfig {
-  enabled: boolean;
-  message?: string;
-  startsAt?: string;
-  endsAt?: string;
-}
-
-export interface ServerProfileData {
-  ip?: string;
-  description?: string;
-  bannerUrl?: string;
-  logoUrl?: string;
-  titleImageUrl?: string;
-  visibility: ServerVisibility;
-  whitelistIds: string[];
-  news: ServerNewsItem[];
-  maintenance?: ServerMaintenanceConfig;
-}
-
-export interface ServerSettings {
-  id: string;
-  slug: string;
-  name: string;
-  ip?: string;
-  visibility: ServerVisibility;
-  linkedPackId?: string;
-  offeredVersions?: string[];
-  latestVersion?: string;
-  maintenanceEnabled?: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
 
 export interface PackSettings {
   id: string;

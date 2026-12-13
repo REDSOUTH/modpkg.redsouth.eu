@@ -259,7 +259,7 @@ export default function PackVersionsModal({
 
           <div className="p-6 flex flex-col gap-4 min-h-0">
             {versionFormMode !== "none" ? (
-              <div className="flex flex-col gap-3.5 p-4 bg-muted/50 border border-border rounded-2xl max-h-[70dvh] overflow-y-auto custom-scrollbar">
+              <div className="flex flex-col gap-3.5 p-4 bg-muted dark:bg-[#141414] border border-border dark:border-[#262626] rounded-2xl max-h-[70dvh] overflow-y-auto custom-scrollbar">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
                       {versionFormMode === "create" ? (
@@ -299,7 +299,7 @@ export default function PackVersionsModal({
                                   setVerTag(bumpSemver(livePack.currentVersion, part));
                                   setVersionError(null);
                                 }}
-                                className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-card border border-border text-muted-foreground hover:text-[#FE5000] hover:border-[#FE5000]/50 transition-colors cursor-pointer capitalize"
+                                className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-card border border-border dark:border-[#262626] text-muted-foreground hover:text-[#FE5000] hover:border-[#FE5000]/50 transition-colors cursor-pointer capitalize"
                               >
                                 +{part}
                               </button>
@@ -333,7 +333,7 @@ export default function PackVersionsModal({
                               className={`rounded-lg text-[11px] font-semibold flex items-center justify-center transition-all cursor-pointer ${
                                 isSelected
                                   ? `${style.badgeClass} border`
-                                  : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                                  : "text-muted-foreground hover:text-foreground hover:bg-muted/80 dark:hover:bg-[#1E1E1E]"
                               }`}
                             >
                               <span>{t(style.labelKey)}</span>
@@ -429,7 +429,7 @@ export default function PackVersionsModal({
                         className={`rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                           verListed
                             ? "bg-[#FE5000]/15 text-[#FE5000] border border-[#FE5000]/40"
-                            : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted/80 dark:hover:bg-[#1E1E1E]"
                         }`}
                       >
                         <Eye className="w-3.5 h-3.5" />
@@ -441,7 +441,7 @@ export default function PackVersionsModal({
                         className={`rounded-lg text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                           !verListed
                             ? "bg-amber-500/15 text-amber-500 border border-amber-500/40"
-                            : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                            : "text-muted-foreground hover:text-foreground hover:bg-muted/80 dark:hover:bg-[#1E1E1E]"
                         }`}
                       >
                         <EyeOff className="w-3.5 h-3.5" />
@@ -508,7 +508,7 @@ export default function PackVersionsModal({
                             className={`group w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-all ${
                               isActive
                                 ? "bg-[#FE5000]/5 border-[#FE5000]/40"
-                                : "bg-muted/40 border-border hover:bg-muted/70"
+                                : "bg-muted dark:bg-[#141414] border-border dark:border-[#262626] hover:bg-muted/80 dark:hover:bg-[#1E1E1E]"
                             }`}
                           >
                             <div className="flex flex-col gap-1 min-w-0 flex-1">
