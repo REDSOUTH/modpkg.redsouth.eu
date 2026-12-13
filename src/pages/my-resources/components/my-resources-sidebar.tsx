@@ -1,4 +1,4 @@
-import { Layers, Globe, HardDrive, Plus, PlusCircle, FileSliders } from "lucide-react";
+import { Layers, Globe, HardDrive, Plus, PlusCircle, FileSliders, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { IconTabSelector, IconTabOption } from "@/components/common/icon-tab-selector";
 import { SearchInput } from "@/components/common/search-input";
@@ -21,6 +21,8 @@ interface CustomContentCounts {
 }
 
 export interface MyResourcesSidebarProps {
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
   // Tab state
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
@@ -45,6 +47,8 @@ export interface MyResourcesSidebarProps {
 }
 
 export function MyResourcesSidebar({
+  isMobileOpen = false,
+  onMobileClose,
   activeTab,
   onTabChange,
   items,
@@ -129,10 +133,29 @@ export function MyResourcesSidebar({
   }));
 
   return (
-    <aside
-      className="w-80 shrink-0 border-r border-border bg-background flex flex-col z-30 overflow-hidden sticky transition-colors duration-200"
-      style={{ top: 65, height: "calc(100vh - 65px)" }}
-    >
+    <>
+      <div
+        className={`fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 lg:hidden transition-opacity duration-300 ${
+          isMobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={onMobileClose}
+        aria-hidden={!isMobileOpen}
+      />
+      <aside
+        className={`w-80 max-w-[88vw] shrink-0 border-r border-border bg-background flex flex-col overflow-hidden fixed inset-y-0 left-0 z-50 h-dvh transition-transform duration-300 ease-out lg:sticky lg:inset-auto lg:top-[65px] lg:h-[calc(100vh-65px)] lg:z-30 lg:translate-x-0 lg:pointer-events-auto lg:shadow-none lg:transition-colors lg:duration-200 ${
+          isMobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full pointer-events-none"
+        }`}
+      >
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border lg:hidden shrink-0">
+          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Filtros</span>
+          <button
+            type="button"
+            onClick={onMobileClose}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-foreground hover:bg-muted cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       {/* Top section — tabs + add button */}
       <div className="p-5 pb-4 flex flex-col gap-4 shrink-0">
         <IconTabSelector
@@ -316,5 +339,6 @@ export function MyResourcesSidebar({
         </div>
       </ScrollArea>
     </aside>
+    </>
   );
 }

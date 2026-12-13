@@ -64,7 +64,7 @@ export default function ImportPackageInput() {
   return (
     <>
       <label
-        className={`h-option group relative p-6 flex flex-col items-center justify-center text-center overflow-hidden h-full transition-all ${
+        className={`h-option group relative p-6 max-[1139px]:p-5 flex flex-col items-center justify-center text-center overflow-hidden h-full transition-all ${
           isDragging ? "!outline-[#FE5000] !outline-offset-4 bg-[#FE5000]/10" : ""
         }`}
         htmlFor="input-file"
@@ -72,8 +72,8 @@ export default function ImportPackageInput() {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <FileCode className="w-16 h-16 mb-3.5 text-foreground group-hover:scale-105 group-hover:text-[#FE5000] transition-all duration-300" />
-        <p className="text-2xl font-bold text-foreground tracking-wide mb-2 text-center w-full group-hover:text-[#FE5000] transition-colors duration-300">
+        <FileCode className="w-16 h-16 max-[1139px]:w-11 max-[1139px]:h-11 mb-3.5 max-[1139px]:mb-2.5 text-foreground group-hover:scale-105 group-hover:text-[#FE5000] transition-all duration-300" />
+        <p className="text-2xl max-[1139px]:text-xl font-bold text-foreground tracking-wide mb-1.5 max-[1139px]:mb-1 text-center w-full group-hover:text-[#FE5000] transition-colors duration-300">
           {t("home.import.title")}
         </p>
         <p className="text-xs text-muted-foreground max-w-[270px] leading-relaxed text-center mx-auto">

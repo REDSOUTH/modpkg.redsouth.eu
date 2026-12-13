@@ -40,11 +40,11 @@ export default function EditorTopbar({ onOpenSettings }: EditorTopbarProps) {
   };
 
   return (
-    <div className="h-14 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex items-center justify-between px-6 sticky top-[65px] z-40">
+    <div className="min-h-14 py-2 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60 flex flex-wrap items-center justify-between gap-2 px-4 md:px-6 sticky top-[64px] z-40">
       
       {/* Breadcrumbs & Project Switcher */}
-      <Breadcrumb>
-        <BreadcrumbList className="text-sm sm:gap-2">
+      <Breadcrumb className="min-w-0 flex-1">
+        <BreadcrumbList className="text-xs sm:text-sm gap-1 sm:gap-2 flex-wrap">
           <BreadcrumbItem>
             <Package className="w-4 h-4 text-[#FE5000]" />
           </BreadcrumbItem>

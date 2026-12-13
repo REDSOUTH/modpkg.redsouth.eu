@@ -7,7 +7,7 @@ import { ConfigFilesTab } from "./components/config-files-tab";
 import { MyResourcesSidebar } from "./components/my-resources-sidebar";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
-import { Plus, PlusCircle, FileSliders } from "lucide-react";
+import { Plus, PlusCircle, FileSliders, SlidersHorizontal } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
@@ -25,6 +25,7 @@ export default function MyResourcesPage() {
   const [selectedMcVersion, setSelectedMcVersion] = useState("all");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<CustomContentItem | null>(null);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
     document.title = "MODPKG — My Resources";
@@ -96,6 +97,8 @@ export default function MyResourcesPage() {
 
         {/* ── Single unified sidebar ── */}
         <MyResourcesSidebar
+          isMobileOpen={isMobileSidebarOpen}
+          onMobileClose={() => setIsMobileSidebarOpen(false)}
           activeTab={activeTab}
           onTabChange={handleTabChange}
           items={items}
@@ -110,12 +113,23 @@ export default function MyResourcesPage() {
           selectedMcVersion={selectedMcVersion}
           setSelectedMcVersion={setSelectedMcVersion}
           counts={counts}
-          onAddResource={() => { setEditingItem(null); setIsAddDialogOpen(true); }}
-          onAddConfigFile={() => window.dispatchEvent(new CustomEvent("open-add-custom-file"))}
+          onAddResource={() => { setIsMobileSidebarOpen(false); setEditingItem(null); setIsAddDialogOpen(true); }}
+          onAddConfigFile={() => { setIsMobileSidebarOpen(false); window.dispatchEvent(new CustomEvent("open-add-custom-file")); }}
         />
 
         {/* ── Main content ── */}
         <div className="flex-1 min-w-0">
+          {/* Mobile sidebar trigger bar */}
+          <div className="lg:hidden flex items-center justify-end px-4 pt-4">
+            <button
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
+              className="flex items-center gap-1.5 h-9 px-3 rounded-xl bg-muted dark:bg-[#1E1E1E] border border-border dark:border-[#262626] text-xs font-semibold text-foreground cursor-pointer"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#FE5000]" />
+              <span>Filtros</span>
+            </button>
+          </div>
           <AnimatePresence mode="wait">
 
             {activeTab === "custom-content" && (
@@ -125,10 +139,10 @@ export default function MyResourcesPage() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.12 }}
-                className="flex flex-col px-6 pt-5 pb-6"
+                className="flex flex-col px-4 md:px-6 pt-3 lg:pt-5 pb-6"
               >
                 <div className="mb-4">
-                  <h2 className="text-3xl font-bold text-foreground">{t("myResources.tabs.customContent")}</h2>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground">{t("myResources.tabs.customContent")}</h2>
                   <p className="text-xs text-blue-400 font-semibold mt-1">
                     {filteredItems.length === 1
                       ? t("myResources.showing_one", { count: 1 })

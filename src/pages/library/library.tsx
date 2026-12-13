@@ -5,7 +5,7 @@ import { LibrarySidebar } from "./components/library-sidebar";
 import { ModpkgCard } from "./components/modpkg-card";
 import PackSettingsModal from "@/pages/editor/components/pack-settings-modal";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
-import { Package, Plus } from "lucide-react";
+import { Package, Plus, SlidersHorizontal } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
@@ -21,6 +21,7 @@ export default function LibraryPage() {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isCreateMode, setIsCreateMode] = useState(false);
   const [editingPack, setEditingPack] = useState<PackSettings | null>(null);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   useEffect(() => {
     document.title = "MODPKG — Librería de MODPKGs";
@@ -76,6 +77,8 @@ export default function LibraryPage() {
       <div className="flex w-full max-w-[1920px] mx-auto bg-background min-h-[calc(100vh-65px)]">
         {/* ── Sidebar ── */}
         <LibrarySidebar
+          isMobileOpen={isMobileSidebarOpen}
+          onMobileClose={() => setIsMobileSidebarOpen(false)}
           packages={packagesList}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
@@ -85,20 +88,33 @@ export default function LibraryPage() {
           setSelectedLoader={setSelectedLoader}
           selectedMcVersion={selectedMcVersion}
           setSelectedMcVersion={setSelectedMcVersion}
-          onCreatePack={handleCreatePack}
+          onCreatePack={() => {
+            setIsMobileSidebarOpen(false);
+            handleCreatePack();
+          }}
         />
 
         {/* ── Main Content ── */}
         <div className="flex-1 min-w-0">
-          <div className="flex flex-col px-6 pt-5 pb-6">
+          <div className="flex flex-col px-4 md:px-6 pt-5 pb-6">
             {/* Title & Subtitle */}
-            <div className="mb-6">
-              <h2 className="text-3xl font-bold text-foreground">{t("library.title")}</h2>
-              <p className="text-xs text-[#FE5000] font-semibold mt-1">
-                {filteredPackages.length === 1
-                  ? t("library.showing_one", { count: 1 })
-                  : t("library.showing_other", { count: filteredPackages.length })}
-              </p>
+            <div className="mb-6 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground">{t("library.title")}</h2>
+                <p className="text-xs text-[#FE5000] font-semibold mt-1">
+                  {filteredPackages.length === 1
+                    ? t("library.showing_one", { count: 1 })
+                    : t("library.showing_other", { count: filteredPackages.length })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileSidebarOpen(true)}
+                className="lg:hidden flex items-center gap-1.5 h-9 px-3 rounded-xl bg-muted dark:bg-[#1E1E1E] border border-border dark:border-[#262626] text-xs font-semibold text-foreground shrink-0 cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#FE5000]" />
+                <span>Filtros</span>
+              </button>
             </div>
 
             {/* Cards Grid or Empty State */}

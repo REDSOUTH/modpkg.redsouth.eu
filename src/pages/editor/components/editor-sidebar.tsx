@@ -1,4 +1,4 @@
-import { Search, Compass, FileUp, Globe, PlusCircle, Plus, Monitor, Server, Check } from "lucide-react";
+import { Search, Compass, FileUp, Globe, PlusCircle, Plus, Monitor, Server, Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SearchInput } from "@/components/common/search-input";
 import { IconTabSelector, IconTabOption } from "@/components/common/icon-tab-selector";
@@ -23,6 +23,8 @@ interface EnvironmentItem {
 }
 
 export interface EditorSidebarProps {
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
   activeView: "browse" | "overrides";
   setActiveView: (view: "browse" | "overrides") => void;
   selectedFileId: string | null;
@@ -40,6 +42,8 @@ export interface EditorSidebarProps {
 }
 
 export default function EditorSidebar({ 
+  isMobileOpen = false,
+  onMobileClose,
   activeView,
   setActiveView,
   selectedFileId,
@@ -116,7 +120,29 @@ export default function EditorSidebar({
   ];
 
   return (
-    <aside className="w-80 border-r border-border bg-background flex flex-col flex-shrink-0 z-30 sticky top-[121px] h-[calc(100vh-121px)] overflow-hidden">
+    <>
+      <div
+        className={`fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 lg:hidden transition-opacity duration-300 ${
+          isMobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={onMobileClose}
+        aria-hidden={!isMobileOpen}
+      />
+      <aside
+        className={`w-80 max-w-[88vw] border-r border-border bg-background flex flex-col flex-shrink-0 overflow-hidden fixed inset-y-0 left-0 z-50 h-dvh transition-transform duration-300 ease-out lg:sticky lg:inset-auto lg:top-[121px] lg:h-[calc(100vh-121px)] lg:z-30 lg:translate-x-0 lg:pointer-events-auto lg:shadow-none lg:transition-none ${
+          isMobileOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full pointer-events-none"
+        }`}
+      >
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border lg:hidden shrink-0">
+          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Filtros</span>
+          <button
+            type="button"
+            onClick={onMobileClose}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-foreground hover:bg-muted cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       
       <TooltipProvider delayDuration={200}>
         {/* VIEW Mode Switcher */}
@@ -348,5 +374,6 @@ export default function EditorSidebar({
         }}
       />
     </aside>
+    </>
   );
 }

@@ -18,7 +18,7 @@ export default function RootLayout() {
 
   return (
     <PackProvider>
-      <div className="flex flex-col bg-background text-foreground font-['Poppins'] min-h-[100dvh] transition-colors duration-200">
+      <div className="flex flex-col bg-background text-foreground font-['Poppins'] min-h-[100dvh] overflow-x-clip transition-colors duration-200">
         <LayoutGroup id="header-logo">
           <Header />
         </LayoutGroup>
@@ -32,19 +32,14 @@ export default function RootLayout() {
               <LayoutGroup id="header-logo">
                 <motion.div
                   key="home-logo-overlay"
-                  className="pointer-events-none"
+                  className="pointer-events-none flex flex-col items-center justify-center max-[1139px]:justify-start py-10 px-4 max-[1139px]:pt-7 max-[1139px]:pb-0"
                   style={{
                     position: "absolute",
                     top: 0,
                     left: 0,
                     right: 0,
-                    height: "calc(100vh - 65px)",
+                    minHeight: "calc(100vh - 65px)",
                     zIndex: 10,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: "40px 0",
                   }}
                   exit={{ opacity: 0, transition: { duration: 0, delay: 0.7 } }}
                 >
@@ -53,11 +48,10 @@ export default function RootLayout() {
                     src="/banner.svg"
                     alt="MODPKG Banner Logo"
                     draggable="false"
-                    className="select-none h-[150px] max-[1139px]:h-[100px]"
-                    style={{ marginBottom: 44 }}
+                    className="select-none h-[150px] mb-11 max-[1139px]:h-[76px] sm:max-[1139px]:h-[96px] max-[1139px]:mb-0 w-auto max-w-full"
                     transition={{ type: "spring", stiffness: 180, damping: 26 }}
                   />
-                  <div style={{ width: 1140, height: 500, flexShrink: 0 }} />
+                  <div className="w-full max-w-[1140px] h-[500px] shrink-0 max-[1139px]:hidden" />
                 </motion.div>
               </LayoutGroup>
             )}

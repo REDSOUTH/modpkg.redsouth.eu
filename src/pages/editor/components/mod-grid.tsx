@@ -331,23 +331,23 @@ export default function ModGrid({
 
   return (
     <div ref={scrollRef} className="flex-1 min-w-0 flex flex-col">
-      <div className="flex flex-col px-6 pt-3 pb-6 flex-1">
+      <div className="flex flex-col px-4 md:px-6 pt-3 pb-6 flex-1">
       
       {/* Header - Uniform across all providers */}
       <div className="flex items-center justify-between mb-4 mt-0 z-10 bg-background flex-wrap gap-3">
         <div>
-          <h2 className="text-3xl font-bold text-foreground">{t("editor.grid.browseTitle", { type: currentLabel })}</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground">{t("editor.grid.browseTitle", { type: currentLabel })}</h2>
         </div>
         
         {/* Controls - Uniform Amount & Sort by */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div className="flex items-center gap-2 sm:gap-3">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
               <Hash className="w-3.5 h-3.5 text-muted-foreground" />
               {t("editor.grid.amount", { count: isLoading ? 0 : mods.length })}
             </span>
             <Select value={limit} onValueChange={setLimit}>
-              <SelectTrigger className="w-[80px] bg-muted/70 border border-border text-foreground focus:ring-0 focus:border-[#FE5000] h-10 rounded-xl px-3 text-sm font-medium">
+              <SelectTrigger className="w-[74px] sm:w-[80px] bg-muted/70 border border-border text-foreground focus:ring-0 focus:border-[#FE5000] h-10 rounded-xl px-3 text-sm font-medium">
                 <SelectValue placeholder="20" />
               </SelectTrigger>
               <SelectContent className="bg-popover border border-border text-popover-foreground rounded-xl shadow-xl">
@@ -363,15 +363,15 @@ export default function ModGrid({
             </Select>
           </div>
 
-          <div className="w-px h-6 bg-border" />
+          <div className="hidden sm:block w-px h-6 bg-border" />
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
               <ArrowUpDown className="w-3.5 h-3.5 text-muted-foreground" />
               {t("editor.grid.sortBy")}
             </span>
             <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-[180px] bg-muted/70 border border-border text-foreground focus:ring-0 focus:border-[#FE5000] h-10 rounded-xl px-3 text-sm font-medium">
+              <SelectTrigger className="w-[150px] sm:w-[180px] bg-muted/70 border border-border text-foreground focus:ring-0 focus:border-[#FE5000] h-10 rounded-xl px-3 text-sm font-medium">
                 <SelectValue placeholder="Sort option" />
               </SelectTrigger>
               <SelectContent className="bg-popover border border-border text-popover-foreground rounded-xl shadow-xl">

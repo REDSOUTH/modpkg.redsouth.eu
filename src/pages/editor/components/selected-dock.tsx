@@ -1,4 +1,4 @@
-import { Package, Download, Trash2, Pin, PinOff, Box, Paintbrush, Glasses, FileBraces, FileText, Layers, Braces, Map, PlusCircle, ShieldCheck, Check, Loader2 } from "lucide-react";
+import { Package, Download, Trash2, Pin, PinOff, Box, Paintbrush, Glasses, FileBraces, FileText, Layers, Braces, Map, PlusCircle, ShieldCheck, Check, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { ContentTypeFilterBadges, FilterBadgeItem } from "@/components/common/content-type-filter-badges";
@@ -17,9 +17,11 @@ export type ProviderType = "modrinth" | "curseforge" | "custom" | "local_overrid
 
 export interface SelectedDockProps {
   onItemClick?: (item: any) => void;
+  isMobileOpen?: boolean;
+  onMobileClose?: () => void;
 }
 
-export default function SelectedDock({ onItemClick }: SelectedDockProps = {}) {
+export default function SelectedDock({ onItemClick, isMobileOpen = false, onMobileClose }: SelectedDockProps = {}) {
   const { t } = useTranslation();
   const { 
     packSettings, 
@@ -91,7 +93,7 @@ export default function SelectedDock({ onItemClick }: SelectedDockProps = {}) {
     }
   };
 
-  const isExpanded = isHovered || isPinned || isExportDialogOpen;
+  const isExpanded = isMobileOpen || isHovered || isPinned || isExportDialogOpen;
 
   // Breakdown statistics
   const modsCount = installedContent.filter(i => i.contentType === "mod").length;
@@ -135,14 +137,34 @@ export default function SelectedDock({ onItemClick }: SelectedDockProps = {}) {
   };
 
   return (
-    <motion.aside
-      className="border-l border-border bg-background flex flex-col flex-shrink-0 z-30 overflow-hidden sticky top-[121px] h-[calc(100vh-121px)]"
-      initial={false}
-      animate={{ width: isExpanded ? 340 : 80 }}
-      transition={{ duration: 0.25, ease: "easeInOut" }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
+    <>
+      <div
+        className={`fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 lg:hidden transition-opacity duration-300 ${
+          isMobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={onMobileClose}
+        aria-hidden={!isMobileOpen}
+      />
+      <motion.aside
+        className={`border-l border-border bg-background flex flex-col flex-shrink-0 overflow-hidden fixed inset-y-0 right-0 z-50 h-dvh max-lg:!w-[min(340px,90vw)] transition-transform duration-300 ease-out lg:sticky lg:inset-auto lg:top-[121px] lg:h-[calc(100vh-121px)] lg:z-30 lg:translate-x-0 lg:pointer-events-auto lg:shadow-none ${
+          isMobileOpen ? "translate-x-0 shadow-2xl" : "translate-x-full pointer-events-none"
+        }`}
+        initial={false}
+        animate={{ width: isExpanded ? 340 : 80 }}
+        transition={{ duration: 0.25, ease: "easeInOut" }}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border lg:hidden shrink-0">
+          <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Paquete</span>
+          <button
+            type="button"
+            onClick={onMobileClose}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-foreground hover:bg-muted cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       {/* Header: MODPKG Overview */}
       <div className="h-14 flex items-center shrink-0 relative border-b border-border w-full overflow-hidden">
         {/* Fixed 80px icon container matching collapsed dock width */}
@@ -466,5 +488,6 @@ export default function SelectedDock({ onItemClick }: SelectedDockProps = {}) {
       />
 
     </motion.aside>
+    </>
   );
 }
